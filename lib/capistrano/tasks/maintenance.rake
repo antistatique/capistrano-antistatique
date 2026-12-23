@@ -34,8 +34,13 @@ namespace :maintenance do
       if test "[ -d '#{dest}' ]"
         rights = capture(:stat,  '-c %a', current_path.join(fetch(:maintenance_app_path)))
         execute :chmod, 'u+w,g+w', dest
-        execute :cp, src, dest
-        execute :chmod, rights, dest
+        begin
+          execute :cp, src, dest
+        ensure
+          execute :chmod, rights, dest
+        end
+      else
+        warn "Maintenance mode not enabled: #{dest} is not a directory."
       end
     end
   end
@@ -44,9 +49,17 @@ namespace :maintenance do
   task :off do
     on roles(:web) do
       dest = current_path.join(fetch(:maintenance_app_path))
-      rights = capture(:stat,  '-c %a', current_path.join(fetch(:maintenance_app_path)))
-      execute :rm, '-f', dest.join(fetch(:maintenance_basename))
-      execute :chmod, rights, dest
+      if test "[ -d '#{dest}' ]"
+        rights = capture(:stat,  '-c %a', current_path.join(fetch(:maintenance_app_path)))
+        execute :chmod, 'u+w,g+w', dest
+        begin
+          execute :rm, '-f', dest.join(fetch(:maintenance_basename))
+        ensure
+          execute :chmod, rights, dest
+        end
+      else
+        warn "Nothing to disable: #{dest} is not a directory."
+      end
     end
   end
 
