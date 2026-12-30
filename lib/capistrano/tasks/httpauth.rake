@@ -28,13 +28,15 @@ namespace :httpauth do
 
       execute "echo '#{htpasswdContent.strip}' > #{htpasswdFile}"
 
-      [
-        '## added during deploy',
-        'AuthType Basic',
-        'AuthName "Restricted"',
-        "AuthUserFile \"#{htpasswdFile}\"",
-        'Require valid-user'
-      ].each { |line| execute "echo '#{line}' >> #{htaccessFile}" }
+      unless test("grep -qF '## added during deploy' #{htaccessFile}")
+        [
+          '## added during deploy',
+          'AuthType Basic',
+          'AuthName "Restricted"',
+          "AuthUserFile \"#{htpasswdFile}\"",
+          'Require valid-user'
+        ].each { |line| execute "echo '#{line}' >> #{htaccessFile}" }
+      end
     end
   end
 end
